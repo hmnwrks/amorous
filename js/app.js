@@ -218,7 +218,7 @@ function obCats() {
   const sel = new Set(S.cats);
   const el = obFrame({ step: 2, total: 5, back: obHasFantasy, violet: true,
     body: `<h1 class="am-display ob__q">What makes you curious?</h1><p class="ob__sub">Pick one or more.</p>
-     <div class="ob__grid">${CATEGORIES.map(c => `<div class="am-ccard ${sel.has(c.id) ? 'is-on' : ''}" data-c="${c.id}" role="button"><span class="am-ph am-ph--${c.ph}"></span><span class="am-ccard__label">${c.label}</span><span class="am-ccard__check">${I('check')}</span></div>`).join('')}</div>`,
+     <div class="ob__grid">${CATEGORIES.map(c => `<div class="am-ccard ${sel.has(c.id) ? 'is-on' : ''}" data-c="${c.id}" role="button"><img class="am-ccard__art" src="assets/cats/${c.id}.svg" alt=""><span class="am-ccard__label">${c.label}</span><span class="am-ccard__check">${I('check')}</span></div>`).join('')}</div>`,
     foot: `<button class="am-btn am-btn--primary am-btn--block" data-next>Next</button>` });
   const nx = el.querySelector('[data-next]'); const upd = () => nx.disabled = !sel.size; upd();
   el.querySelectorAll('[data-c]').forEach(c => c.onclick = () => { const id = c.dataset.c; sel.has(id) ? sel.delete(id) : sel.add(id); c.classList.toggle('is-on'); upd(); });
