@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><filter id="n" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#n)" fill="none" stroke-linecap="round">
+<path d="M70 52 L80 34 L92 48 L100 28 L108 48 L120 34 L130 52 Z" fill="#FF1F7A" stroke="#FF1F7A" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="64" cy="124" r="30" stroke="#F0EFE9" stroke-width="10"/><circle cx="136" cy="124" r="30" stroke="#F0EFE9" stroke-width="10"/>
+<rect x="54" y="82" width="20" height="16" rx="4" fill="#F0EFE9"/><rect x="126" y="82" width="20" height="16" rx="4" fill="#F0EFE9"/>
+<g stroke="#FF1F7A" stroke-width="5"><ellipse cx="80" cy="80" rx="7" ry="4.5"/><ellipse cx="93" cy="74" rx="7" ry="4.5"/><ellipse cx="107" cy="74" rx="7" ry="4.5"/><ellipse cx="120" cy="80" rx="7" ry="4.5"/></g>
+</g></svg>

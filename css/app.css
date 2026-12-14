@@ -287,3 +287,7 @@ button{font-family:inherit}
 .gate__bg .mood__video{inset:0;width:100%;height:100%;filter:blur(10px) saturate(1.3)}
 .mood__tint{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 60% at 50% 40%,rgba(255,31,122,.25),transparent 70%),linear-gradient(180deg,rgba(120,0,40,.35),rgba(40,0,60,.45));mix-blend-mode:multiply}
 .welcome__arch .am-ai{z-index:2}
+
+.am-ccard:has(.am-ccard__art){background:radial-gradient(70% 70% at 50% 40%,#3a0a2a,#0b0008)}
+.am-ccard__art{position:absolute;left:15%;top:10%;width:70%;height:62%;object-fit:contain;pointer-events:none;opacity:.85;transition:opacity .2s,transform .3s}
+.am-ccard.is-on .am-ccard__art{opacity:1;transform:scale(1.06)}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><filter id="n" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#n)">
+<path d="M150 108 L176 180" stroke="#F0EFE9" stroke-width="6" stroke-linecap="round"/>
+<path fill-rule="evenodd" fill="#F0EFE9" d="M28 70 C 46 82 56 86 70 84 C 86 80 96 82 100 92 C 104 82 114 80 130 84 C 144 86 154 82 172 70 L 164 114 C 160 134 146 144 128 144 C 114 144 106 136 102 126 L 100 120 L 98 126 C 94 136 86 144 72 144 C 54 144 40 134 36 114 Z M52 100 C 66 94 82 100 88 110 C 80 120 62 120 52 100 Z M148 100 C 134 94 118 100 112 110 C 120 120 138 120 148 100 Z"/>
+<path d="M28 70 C 18 58 26 44 40 52 M172 70 C 182 58 174 44 160 52" stroke="#FF1F7A" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M100 92 C 96 60 112 40 130 36 C 120 52 112 70 104 90 Z" fill="#FF1F7A"/>
+</g></svg>
