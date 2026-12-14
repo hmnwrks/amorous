@@ -151,8 +151,21 @@ function obGate() {
     <p>amorous.tv has adult content made with AI. All characters are fictional adults. Please confirm you are 18 or older.</p>
     <button class="am-btn am-btn--primary am-btn--block" data-yes>Yes, I'm over 18</button><button class="am-btn am-btn--outline am-btn--block" data-no>No</button>
     <div class="am-fine">By continuing you agree to the Terms and Privacy Policy.</div></div></section>`));
+  if (REAL.length) { const bg = el.querySelector('.gate__bg'); bg.innerHTML = ''; moodVideo(bg); }
   el.querySelector('[data-yes]').onclick = () => { S.age = true; save(); obWelcome(); };
   el.querySelector('[data-no]').onclick = () => { el.querySelector('.gate__card').innerHTML = `<div class="gate__badge">18+</div><h1 class="am-title-1">Sorry</h1><p>amorous.tv is only for adults. Come back when you are 18.</p>`; };
+}
+
+// A random real clip, heavily blurred and tinted, as a mood backdrop (welcome arch, age gate).
+function moodVideo(host, replace) {
+  const v = document.createElement('video');
+  Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, src: pick(REAL).src });
+  v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+  v.className = 'mood__video';
+  if (replace) replace.replaceWith(v); else host.appendChild(v);
+  host.insertAdjacentHTML('beforeend', '<span class="mood__tint"></span>');
+  v.play().catch(() => { });
+  return v;
 }
 
 function obWelcome() {
@@ -164,7 +177,7 @@ function obWelcome() {
       <p>Short AI videos and AI characters, made around what you like.</p>
       <button class="am-btn am-btn--secondary am-btn--block" data-go>Start now</button></div></section>`));
   const cv = el.querySelector('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;filter:blur(5px);transform:scale(1.1)';
-  animate(cv, mkItem(byId.luna, 'party'));
+  if (REAL.length) moodVideo(el.querySelector('.welcome__arch'), cv); else animate(cv, mkItem(byId.luna, 'party'));
   el.querySelector('[data-go]').onclick = obName;
 }
 

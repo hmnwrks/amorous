@@ -279,3 +279,8 @@ button{font-family:inherit}
 .tagcloud{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--space-3)}
 .am-choice__title,.am-choice__sub{display:block}
 .am-choice>b,.am-choice>.am-coins{flex:none}
+/* blurred real clip as a mood backdrop */
+.mood__video{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(18px) saturate(1.3) brightness(.85);pointer-events:none}
+.gate__bg .mood__video{inset:0;width:100%;height:100%;filter:blur(10px) saturate(1.3)}
+.mood__tint{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 60% at 50% 40%,rgba(255,31,122,.25),transparent 70%),linear-gradient(180deg,rgba(120,0,40,.35),rgba(40,0,60,.45));mix-blend-mode:multiply}
+.welcome__arch .am-ai{z-index:2}
