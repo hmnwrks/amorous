@@ -15,7 +15,7 @@ Design system for **amorous.tv**, a mobile PWA: an endless feed of short AI-gene
 
 ## Logo
 
-The wordmark is lowercase **amorous.tv** in Plus Jakarta Sans ExtraBold with the ".tv" in `pink` (Logos asset group: white, black and pink versions, plus the "a." app icon). Write the brand as "amorous.tv" in lowercase, or "Amorous" at the start of a sentence. See the Logo card.
+The logo is a hot-pink **mask** mark plus a serif wordmark **amorous.tv** in off-white with a pink dot (Logos asset group: wordmark in light, black and pink versions, the mask alone, and the app icon — pink mask on black). Write the brand as "amorous.tv" in lowercase, or "Amorous" at the start of a sentence. See the Logo card.
 
 ## Voice
 
