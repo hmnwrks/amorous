@@ -1,6 +1,7 @@
 // amorous.tv — mobile PWA prototype. Plain ES modules, no build step.
 import { TAGS, MODELS, byId, SCENES, CATEGORIES, ACTIONS, LEVELS, FANTASY_EXAMPLES, QUICK_START, COMMENTS, NICKS, REPLIES, GIFTS, FREE_SWIPES, FREE_MESSAGES, AD_SECONDS } from './data.js';
 import { scene, avatar, thumb } from './scene.js';
+import { MEDIA } from './config.js';
 
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -90,9 +91,45 @@ function fantasyToTags(text) {
   return out.length ? out : ['Sensual', 'Teasing'];
 }
 
-/* ================= content manifest (real videos later) ================= */
-let EXTRA = [];
-fetch('content/manifest.json').then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.videos)) EXTRA = j.videos.filter(v => v.src); }).catch(() => {});
+/* ================= real videos (R2 via Worker, or a manifest.json) ================= */
+let REAL = [], deck = [];
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+function resolveUrl(u) {
+  if (!u || /^(https?:)?\/\//.test(u) || u.startsWith('data:')) return u;
+  if (!MEDIA.base) return u;
+  return MEDIA.base.replace(/\/$/, '') + '/' + u.split('/').map(encodeURIComponent).join('/');
+}
+function normalize(j) {
+  const arr = Array.isArray(j) ? j : (j && (j.videos || j.items)) || [];
+  return arr.map(v => typeof v === 'string' ? { src: v } : v).map(v => {
+    const src = resolveUrl(v.url || v.src || v.key); if (!src) return null;
+    const name = (v.key || v.src || v.url || '').split('/').pop();
+    const m = byId[v.model] || MODELS[hash(name) % MODELS.length];
+    return { src, poster: resolveUrl(v.poster), model: m.id, tags: (v.tags && v.tags.length ? v.tags : shuffle(m.tags).slice(0, 2 + hash(name) % 2)) };
+  }).filter(Boolean);
+}
+async function loadMedia() {
+  const urls = [MEDIA.list, 'content/manifest.json'].filter(Boolean);
+  for (const u of urls) {
+    try {
+      const r = await Promise.race([fetch(u, { cache: 'no-cache' }), sleep(4000).then(() => null)]);
+      if (r && r.ok) { const v = normalize(await r.json()); if (v.length) { REAL = v; return; } }
+    } catch (e) { }
+  }
+}
+// Random order without repeats until every video has been shown; recommendations pick among the next few.
+let lastReal = null;
+function nextReal() {
+  if (!deck.length) { deck = shuffle(REAL); if (deck.length > 1 && deck[0] === lastReal) deck.push(deck.shift()); }
+  const cands = deck.slice(0, Math.min(4, deck.length));
+  const ws = cands.map(v => weight(byId[v.model], v.tags));
+  let r = rnd() * ws.reduce((a, b) => a + b, 0), k = 0;
+  for (; k < cands.length - 1; k++) { r -= ws[k]; if (r <= 0) break; }
+  return lastReal = deck.splice(deck.indexOf(cands[k]), 1)[0];
+}
+function dropReal(src) { REAL = REAL.filter(v => v.src !== src); deck = deck.filter(v => v.src !== src); }
+let muted = true;
+const SPEAKER = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 
 /* ================= ONBOARDING ================= */
 function setBase(el) { $$('.screen.base', app).forEach(x => x.remove()); $('.boot', app)?.remove(); el.classList.add('base'); app.prepend(el); return el; }
@@ -286,10 +323,11 @@ const Feed = {
   build() {
     this.el = html(`<div class="feedwrap" data-tab="home"><div class="feed"></div>
       <div class="feed__top"><div class="am-toptabs am-toptabs--sm"><button class="am-toptabs__tab is-on" data-m="foryou">For You</button><button class="am-toptabs__tab" data-m="following">Following</button></div>
-      <button class="am-icon-btn am-icon-btn--glass" style="width:40px;height:40px" data-search aria-label="Search">${I('search')}</button></div></div>`);
+      <div class="feed__left"><button class="am-icon-btn am-icon-btn--glass mute hide" data-mute aria-label="Sound"></button><button class="am-icon-btn am-icon-btn--glass" style="width:40px;height:40px" data-search aria-label="Search">${I('search')}</button></div></div></div>`);
     this.feed = this.el.querySelector('.feed');
     this.el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (this.mode === b.dataset.m) return; this.mode = b.dataset.m; this.el.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('is-on', x === b)); this.reset(); });
     this.el.querySelector('[data-search]').onclick = () => Main.go('explore');
+    this.el.querySelector('[data-mute]').onclick = () => { muted = !muted; this.sync(); };
     this.bindGestures();
     this.reset();
     if (!S.hint) this.hint();
@@ -310,14 +348,14 @@ const Feed = {
   },
   newItem() {
     const pool = this.pool();
-    if (EXTRA.length && rnd() < .5) { const v = pick(EXTRA); const m = byId[v.model] || pick(pool); const it = mkItem(m, null, (v.tags || m.tags).slice(0, 3)); it.video = v.src; it.poster = v.poster; return it; }
+    if (REAL.length && (MEDIA.onlyReal || rnd() < .6)) { const v = nextReal(); const m = byId[v.model]; if (this.mode === 'foryou' || pool.includes(m)) { const it = mkItem(m, null, v.tags.slice(0, 3)); it.video = v.src; it.poster = v.poster; return it; } }
     const r = recommend(pool); return mkItem(r.m, null, r.tags);
   },
   append(n) { for (let k = 0; k < n; k++) { const it = this.newItem(); this.items.push(it); this.feed.appendChild(this.slide(it)); } },
   insertNext(it) { this.items.splice(this.cur + 1, 0, it); const ref = this.feed.children[this.cur + 1] || null; this.feed.insertBefore(this.slide(it), ref); },
   slide(it) {
     const m = it.p;
-    const el = html(`<article class="slide">${it.video ? `<video playsinline muted preload="metadata" ${it.poster ? `poster="${esc(it.poster)}"` : ''} src="${esc(it.video)}"></video>` : '<canvas></canvas>'}<div class="slide__shade"></div>
+    const el = html(`<article class="slide">${it.video ? `<video playsinline webkit-playsinline muted preload="metadata" ${it.poster ? `poster="${esc(it.poster)}"` : ''} src="${esc(it.video)}"></video>` : '<canvas></canvas>'}<div class="slide__shade"></div>
       <div class="slide__tags">${it.tags.map((t, i) => tag(t, (i % 2 ? 'am-tag--tilt-r' : 'am-tag--tilt-l') + (S.tagFollow[t] ? ' is-fol' : ''))).join('')}</div>
       <div class="slide__rail am-rail">
         <span class="am-avatar am-avatar--sm" data-prof><img class="am-avatar__img" src="${avatar(m)}" alt="${esc(m.name)}"><button class="am-avatar__follow ${S.follow[m.id] ? 'is-on' : ''}" data-follow aria-label="Follow">${Amorous.icon(S.follow[m.id] ? 'check' : 'plus')}</button></span>
@@ -336,11 +374,16 @@ const Feed = {
     el.querySelector('[data-gift]').onclick = () => openGifts(m);
     el.querySelector('[data-up]').onclick = () => openSwipeSheet(it, 'chat');
     el.querySelectorAll('[data-tag]').forEach(t => t.onclick = () => tagMenu(t.dataset.tag));
-    if (it.video) { const v = el.querySelector('video'); v.addEventListener('ended', () => this.next()); v.addEventListener('timeupdate', () => { el.querySelector('.slide__bar i').style.width = (v.currentTime / (v.duration || 1) * 100) + '%'; it.pt = v.currentTime; it.dur = v.duration || 8; }); }
+    if (it.video) { const v = el.querySelector('video'); v.addEventListener('ended', () => this.next()); v.addEventListener('error', () => { it.broken = true; dropReal(it.video); if (this.items[this.cur] === it) setTimeout(() => this.next(), 300); }); v.addEventListener('timeupdate', () => { el.querySelector('.slide__bar i').style.width = (v.currentTime / (v.duration || 1) * 100) + '%'; it.pt = v.currentTime; it.dur = v.duration || 8; }); }
     return el;
   },
   active() { return Main.tab === 'home' && !stack.length && !this.blocked && document.visibilityState === 'visible'; },
-  sync() { const it = this.items[this.cur]; if (it && it.video) { const v = it.el.querySelector('video'); if (this.active() && this.playing) v.play().catch(() => { }); else v.pause(); } },
+  sync() {
+    const it = this.items[this.cur]; const mb = this.el && this.el.querySelector('[data-mute]');
+    if (mb) { mb.classList.toggle('hide', !(it && it.video)); mb.innerHTML = muted ? I('volume-off') : SPEAKER; }
+    if (it && it.video) { const v = it.el.querySelector('video'); v.muted = muted; if (this.active() && this.playing) v.play().catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => { }); } }); else v.pause(); }
+    const nx = this.items[this.cur + 1]; if (nx && nx.video) nx.el.querySelector('video').preload = 'auto';
+  },
   tick(dt) {
     const it = this.items[this.cur]; if (!it || it.video || !this.el?.isConnected) return;
     const cv = it.el.querySelector('canvas');
@@ -362,7 +405,9 @@ const Feed = {
     }
     this.cur = i; this.playing = true; this.items.forEach(x => x.el.classList.remove('is-paused'));
     const it = this.items[i];
-    if (!it.seen) { it.seen = true; this.seen++; }
+    if (it.broken) { setTimeout(() => { if (this.items[this.cur] === it) this.go(i + (i >= (this._prev ?? -1) ? 1 : -1)); }, 150); }
+    this._prev = i;
+    if (!it.seen && !it.broken) { it.seen = true; this.seen++; }
     // pre-draw neighbours so swiping shows a frame, free far canvases
     this.items.forEach((x, k) => { const cv = x.el.querySelector('canvas'); if (!cv) return; if (Math.abs(k - i) <= 1) { if (!cv.width) draw(cv, x); } else if (cv.width) { cv.width = 0; cv.height = 0; } });
     if (i >= this.items.length - 3) this.append(5);
@@ -735,4 +780,4 @@ function installHelp() {
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 
 /* ================= boot ================= */
-if (!S.age) obGate(); else if (!S.onb) obWelcome(); else Main.mount();
+loadMedia().finally(() => { if (!S.age) obGate(); else if (!S.onb) obWelcome(); else Main.mount(); });
