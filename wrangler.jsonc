@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers build for amorous.tv (deployed by Workers Builds on every push to main).
+  "name": "amourous",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+  // To stream videos from R2, add (bucket_name = the exact bucket name in R2):
+  // ,"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "YOUR-BUCKET" }]
+}

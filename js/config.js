@@ -1,11 +1,10 @@
-// Where real videos come from. Leave `list` empty to show only the cat/dog placeholders.
+// Where real videos come from. Leave both empty to show only the cat/dog placeholders.
 export const MEDIA = {
-  // URL that returns the list of videos. Either:
-  //  - the Cloudflare Worker from tools/r2-media-worker.js, e.g. 'https://amorous-media.<you>.workers.dev/list'
-  //  - or a manifest.json, e.g. 'https://pub-xxxx.r2.dev/Медиа/manifest.json' (bucket needs CORS for amorous.tv)
-  list: '',
-  // Base URL for relative file names in a manifest.json (the folder that holds the videos). Not needed with the Worker.
+  // Public URL of the R2 folder with the videos (r2.dev or a custom domain), no trailing slash,
+  // e.g. 'https://pub-xxxx.r2.dev/Медиа'. The folder must contain manifest.json (make it with tools/make-manifest.py).
   base: '',
+  // Optional: a different URL for the list (manifest.json, or '/list' when the Worker has an R2 binding).
+  list: '',
   // When real videos are available, show only them (no placeholders).
   onlyReal: true
 };

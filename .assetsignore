@@ -1,0 +1,13 @@
+.git
+.github
+.assetsignore
+worker
+tools
+wrangler.jsonc
+node_modules
+README.md
+CNAME
+*.py
+__pycache__
+design-system/tools
+content/README.md

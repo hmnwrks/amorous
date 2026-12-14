@@ -109,7 +109,7 @@ function normalize(j) {
   }).filter(Boolean);
 }
 async function loadMedia() {
-  const urls = [MEDIA.list, 'content/manifest.json'].filter(Boolean);
+  const urls = [MEDIA.list || (MEDIA.base ? resolveUrl('manifest.json') : ''), 'content/manifest.json'].filter(Boolean);
   for (const u of urls) {
     try {
       const r = await Promise.race([fetch(u, { cache: 'no-cache' }), sleep(4000).then(() => null)]);
@@ -121,7 +121,8 @@ async function loadMedia() {
 let lastReal = null;
 function nextReal() {
   if (!deck.length) { deck = shuffle(REAL); if (deck.length > 1 && deck[0] === lastReal) deck.push(deck.shift()); }
-  const cands = deck.slice(0, Math.min(4, deck.length));
+  let cands = deck.slice(0, Math.min(4, deck.length));
+  if (cands.length > 1) cands = cands.filter(v => v !== lastReal);
   const ws = cands.map(v => weight(byId[v.model], v.tags));
   let r = rnd() * ws.reduce((a, b) => a + b, 0), k = 0;
   for (; k < cands.length - 1; k++) { r -= ws[k]; if (r <= 0) break; }

@@ -1,10 +1,9 @@
-// Cloudflare Worker: lists the videos in the R2 bucket and streams them to amorous.tv.
-// Setup (Cloudflare dashboard): Workers & Pages → Create → Worker → paste this file → Deploy.
-// Then Settings → Bindings → Add → R2 bucket: variable name MEDIA, bucket = your amorous bucket.
-// Optional variable PREFIX (default "Медиа/") = folder inside the bucket.
-// The bucket can stay private: videos are served through this Worker.
-//   GET /list            → {"videos":[{"key":"Медиа/a.mp4","url":"https://…/v/…","poster":"…"}]}
-//   GET /v/<key>         → the file, with Range support for video seeking
+// amorous.tv Worker: serves the PWA (static assets) and streams videos from R2.
+//   /            → the app (index.html and friends from the repo)
+//   /design/...  → the design system gallery (design-system/ folder)
+//   /list        → {"videos":[{key,url,poster}]} — every video in the R2 folder (PREFIX, default "Медиа/")
+//   /v/<key>     → a file from R2, with Range support for seeking
+// R2 binding name: MEDIA (see wrangler.jsonc). Without it /list returns an empty list and the app shows placeholders.
 const VIDEO = /\.(mp4|webm|m4v|mov)$/i;
 const IMAGE = /\.(jpe?g|png|webp)$/i;
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'range', 'access-control-expose-headers': 'content-length, content-range, accept-ranges' };
@@ -12,14 +11,20 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (url.pathname === '/list' || url.pathname === '/') return list(url, env);
+    if (url.pathname === '/list') return list(url, env);
     if (url.pathname.startsWith('/v/')) return file(decodeURIComponent(url.pathname.slice(3)), req, env);
-    return new Response('Not found', { status: 404, headers: cors });
+    if (url.pathname === '/design') return Response.redirect(url.origin + '/design/', 301);
+    if (url.pathname.startsWith('/design/')) {
+      const u = new URL(url); u.pathname = '/design-system/' + url.pathname.slice('/design/'.length);
+      return env.ASSETS.fetch(new Request(u, req));
+    }
+    return env.ASSETS.fetch(req);
   }
 };
 
 async function list(url, env) {
+  const headers = { ...cors, 'cache-control': 'public, max-age=60' };
+  if (!env.MEDIA) return Response.json({ videos: [] }, { headers });
   const prefix = env.PREFIX ?? 'Медиа/';
   const keys = [];
   let cursor;
@@ -35,10 +40,11 @@ async function list(url, env) {
     const poster = ['.jpg', '.jpeg', '.png', '.webp'].map(e => base + e).find(p => images.has(p));
     return { key: k, url: link(k), poster: poster ? link(poster) : undefined };
   });
-  return Response.json({ videos }, { headers: { ...cors, 'cache-control': 'public, max-age=60' } });
+  return Response.json({ videos }, { headers });
 }
 
 async function file(key, req, env) {
+  if (!env.MEDIA) return new Response('Media storage is not connected', { status: 404, headers: cors });
   const obj = await env.MEDIA.get(key, { range: req.headers, onlyIf: req.headers });
   if (!obj) return new Response('Not found', { status: 404, headers: cors });
   const h = new Headers(cors);
