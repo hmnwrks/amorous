@@ -4,7 +4,7 @@ body{background:#000;-webkit-tap-highlight-color:transparent;user-select:none;-w
 input,textarea{user-select:text;-webkit-user-select:text}
 button{font-family:inherit}
 .app{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
-.boot{position:absolute;inset:0;display:grid;place-items:center}
+.boot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px}
 .desk-note{display:none}
 @media (min-width:700px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}
  .desk-note{display:block;position:fixed;left:24px;bottom:24px;max-width:220px;color:var(--text-muted);font-size:13px;line-height:18px}}
@@ -40,7 +40,7 @@ button{font-family:inherit}
 .waves svg{position:absolute;left:-20%;width:140%;top:6%;height:60%}
 .waves path{fill:none;stroke-width:2;animation:wave 9s ease-in-out infinite alternate}
 @keyframes wave{to{transform:translateX(-8%) translateY(12px)}}
-.welcome__logo{position:relative;z-index:1;padding-top:calc(var(--st) + 24px);display:flex;justify-content:center}
+.welcome__logo{position:relative;z-index:1;padding-top:calc(var(--st) + 24px);display:flex;flex-direction:column;align-items:center;gap:10px}
 .welcome__body{position:relative;z-index:1;margin-top:auto;padding:0 var(--space-5) calc(var(--sb) + 24px)}
 .welcome__arch{position:relative;width:62%;aspect-ratio:3/4;margin:0 auto var(--space-6);border-radius:999px 999px 24px 24px;overflow:hidden;box-shadow:0 0 60px rgba(157,107,255,.45)}
 .welcome__arch .am-ph{position:absolute;inset:0;filter:blur(6px) saturate(1.2);transform:scale(1.1)}
@@ -73,7 +73,7 @@ button{font-family:inherit}
 .loader{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-6);text-align:center;padding:var(--space-6)}
 .loader__ring{position:relative;width:132px;height:132px;display:grid;place-items:center}
 .loader__ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--surface-3);border-top-color:var(--pink);border-right-color:var(--violet);animation:spin 1s linear infinite}
-.loader__ring img{width:64px;height:64px;border-radius:18px}
+.loader__ring img{width:72px;height:auto}
 .done-ic{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--pink);color:var(--on-accent);animation:pop .5s ease both}
 .done-ic .am-ico{width:48px;height:48px}.done-ic svg{stroke-width:2.6}
 

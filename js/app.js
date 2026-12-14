@@ -171,7 +171,7 @@ function moodVideo(host, replace) {
 function obWelcome() {
   const el = setBase(html(`<section class="screen welcome">
     <div class="waves"><svg viewBox="0 0 400 300" preserveAspectRatio="none">${Array.from({ length: 7 }, (_, i) => `<path d="M0 ${80 + i * 22} C 100 ${20 + i * 25}, 200 ${180 + i * 12}, 400 ${60 + i * 26}" stroke="${['#9d6bff', '#ff1f7a', '#2ee6ff'][i % 3]}" opacity="${.25 + i * .08}" style="animation-delay:${-i}s"/>`).join('')}</svg></div>
-    <div class="welcome__logo"><img src="design-system/assets/logos/amorous-wordmark.svg" alt="amorous.tv" height="30"></div>
+    <div class="welcome__logo"><img class="welcome__mark" src="design-system/assets/logos/amorous-mark.svg" alt="" height="34"><img src="design-system/assets/logos/amorous-wordmark.svg" alt="amorous.tv" height="30"></div>
     <div class="welcome__body fade-in"><div class="welcome__arch"><canvas></canvas>${AI}</div>
       <h1 class="am-display">Your fantasy.<br>Your <span class="am-pink">feed.</span></h1>
       <p>Short AI videos and AI characters, made around what you like.</p>
@@ -258,7 +258,7 @@ function obFinish() { save(); matchFlow({ base: true, done: enterApp }); }
 
 /* ================= match flow (onboarding + Fantasy tab + Explore) ================= */
 async function matchFlow({ base = false, done }) {
-  const el = html(`<section class="screen ob"><div class="loader"><div class="loader__ring"><img src="icons/icon.svg" alt=""></div><div><h1 class="am-title-1">Looking for matches</h1><p class="am-muted">Reading your taste...</p></div></div></section>`);
+  const el = html(`<section class="screen ob"><div class="loader"><div class="loader__ring"><img src="design-system/assets/logos/amorous-mark.svg" alt=""></div><div><h1 class="am-title-1">Looking for matches</h1><p class="am-muted">Reading your taste...</p></div></div></section>`);
   if (base) setBase(el); else push(el);
   const lines = ['Reading your taste...', 'Checking 2,400 AI characters...', 'Picking the best three...'];
   for (const l of lines) { el.querySelector('.am-muted').textContent = l; await sleep(900); }
