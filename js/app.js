@@ -22,8 +22,8 @@ const app = $('#app');
 /* ================= state ================= */
 const KEY = 'amorous.v1';
 const DEF = { age: false, onb: false, name: '', fantasy: '', cats: [], acts: [], level: 1, follow: {}, tagFollow: {}, score: {}, hist: {}, sent: {}, unread: {}, liked: {}, matches: [], premium: false, coins: 120, notif: false, hint: false };
-let S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}'));
-let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(S)), 150); };
+let S = Object.assign({}, DEF, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })());
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, 150); };
 
 /* ================= canvas animation ================= */
 const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -45,10 +45,10 @@ requestAnimationFrame(loop);
 /* ================= overlays (history-aware) ================= */
 const stack = [];
 let guard = false; // one extra history entry while any overlay is open, so the phone's Back closes the top one
-function push(el, onClose) { app.appendChild(el); stack.push({ el, onClose }); if (!guard) { history.pushState({ g: 1 }, ''); guard = true; } Feed.sync(); return el; }
+function push(el, onClose) { app.appendChild(el); stack.push({ el, onClose }); if (!guard) { try { history.pushState({ g: 1 }, ''); guard = true; } catch (e) { } } Feed.sync(); return el; }
 function pop() { const top = stack.pop(); if (!top) return; top.onClose && top.onClose(); if (top.el.classList.contains('layer')) { top.el.classList.add('is-closing'); setTimeout(() => top.el.remove(), 220); } else top.el.remove(); Feed.sync(); }
 const back = () => pop();
-addEventListener('popstate', () => { guard = false; if (stack.length) { if (!stack[stack.length - 1].el.dataset.lock) pop(); if (stack.length) { history.pushState({ g: 1 }, ''); guard = true; } } });
+addEventListener('popstate', () => { guard = false; if (stack.length) { if (!stack[stack.length - 1].el.dataset.lock) pop(); if (stack.length) { try { history.pushState({ g: 1 }, ''); guard = true; } catch (e) { } } } });
 function closeAll() { while (stack.length) pop(); }
 
 function sheet(inner, { lock = false, cls = '', onClose } = {}) {
@@ -718,7 +718,7 @@ const Tabs = {
     r('notif', async () => { if (!('Notification' in window)) return toast('Add amorous.tv to your Home Screen to get notifications', { icon: 'bell', ms: 3500 }); const p = await Notification.requestPermission(); S.notif = p === 'granted'; save(); Main.go('me'); });
     r('prefs', () => { S.cats = []; S.acts = []; save(); closeAll(); obHasFantasy(); });
     r('install', installHelp);
-    r('reset', () => { localStorage.removeItem(KEY); location.reload(); });
+    r('reset', () => { try { localStorage.removeItem(KEY); } catch (e) { } S = Object.assign({}, DEF); closeAll(); obGate(); });
     el.querySelectorAll('.tagcloud [data-tag]').forEach(t => t.onclick = () => tagMenu(t.dataset.tag));
     return el;
   }
@@ -732,7 +732,7 @@ function installHelp() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   sheet(`<div class="am-sheet__icon">${I('plus')}</div><h2 class="am-sheet__title">Add to Home Screen</h2><p class="am-sheet__text">${ios ? 'In Safari tap the Share icon at the bottom, then “Add to Home Screen”.' : 'Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”.'}</p>`);
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 
 /* ================= boot ================= */
 if (!S.age) obGate(); else if (!S.onb) obWelcome(); else Main.mount();
