@@ -13,7 +13,7 @@ Open `index.html` through any static server (`python3 -m http.server`) and use a
 - `index.html`, `css/app.css`, `js/app.js` — screens and logic. `js/data.js` — demo characters, tags, onboarding options, limits (`FREE_SWIPES`, `FREE_MESSAGES`, `AD_SECONDS`). `js/scene.js` — animated cat/dog placeholder "videos".
 - `content/` — drop real videos here later (see `content/README.md`); until then the feed uses placeholders.
 - `manifest.webmanifest`, `sw.js`, `icons/` — installable PWA (Add to Home Screen).
-- `.github/workflows/pages.yml` — deploys `main` to GitHub Pages.
+- `.github/workflows/pages.yml` — deploys `main` to GitHub Pages: the app at `/`, the design system gallery at `/design/`. `CNAME` = amorous.tv.
 
 Flow: 18+ gate → welcome → name → "Do you have a specific fantasy?" → (Yes: write it) / (No: categories → what you'd like to do → how hard) → looking for matches → notifications → 3 matches (Skip / Connect) → feed.
 
