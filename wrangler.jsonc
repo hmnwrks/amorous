@@ -7,7 +7,8 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": true
-  }
-  // To stream videos from R2, add (bucket_name = the exact bucket name in R2):
-  // ,"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "YOUR-BUCKET" }]
+  },
+  // R2 bucket with the videos. /list reads the "media/" folder, so new uploads show up on the site automatically.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "amourous" }],
+  "vars": { "PREFIX": "media/" }
 }
