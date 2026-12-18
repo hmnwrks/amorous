@@ -11,7 +11,7 @@ All characters and media are AI-generated, fictional adults (18+), and labelled 
 Open `index.html` through any static server (`python3 -m http.server`) and use a phone or a phone-sized browser window. No build step: plain HTML, CSS and ES modules on top of `design-system/`.
 
 - `index.html`, `css/app.css`, `js/app.js` — screens and logic. `js/data.js` — demo characters, tags, onboarding options, limits (`FREE_SWIPES`, `FREE_MESSAGES`, `AD_SECONDS`). `js/scene.js` — animated cat/dog placeholder "videos".
-- `js/config.js` + `content/README.md` — connect real videos (public R2 folder + `manifest.json` from `tools/make-manifest.py`); until then the feed uses placeholders.
+- `js/config.js` + `content/README.md` — real videos: upload to R2 `amourous/media/`, the Worker lists them at `/list` (fallback `content/manifest.json`).
 - `wrangler.jsonc`, `worker/index.js`, `.assetsignore` — Cloudflare Workers deploy: serves the app at `/`, the design system at `/design/`, and optionally `/list` + `/v/` from an R2 binding.
 - `manifest.webmanifest`, `sw.js`, `icons/` — installable PWA (Add to Home Screen).
 - `.github/workflows/pages.yml` — deploys `main` to GitHub Pages: the app at `/`, the design system gallery at `/design/`. `CNAME` = amorous.tv.

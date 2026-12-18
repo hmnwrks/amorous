@@ -1,7 +1,8 @@
 // amorous.tv Worker: serves the PWA (static assets) and streams videos from R2.
 //   /            → the app (index.html and friends from the repo)
 //   /design/...  → the design system gallery (design-system/ folder)
-//   /list        → {"videos":[{key,url,poster}]} — every video in the R2 folder (PREFIX, default "Медиа/")
+//   /list        → {"videos":[{src,poster}]} — every video in the R2 folder PREFIX ("media/"); src/poster are
+//                   file names inside that folder, the app turns them into public r2.dev URLs (MEDIA.base)
 //   /v/<key>     → a file from R2, with Range support for seeking
 // R2 binding name: MEDIA (see wrangler.jsonc). Without it /list returns an empty list and the app shows placeholders.
 const VIDEO = /\.(mp4|webm|m4v|mov)$/i;
@@ -25,7 +26,7 @@ export default {
 async function list(url, env) {
   const headers = { ...cors, 'cache-control': 'public, max-age=60' };
   if (!env.MEDIA) return Response.json({ videos: [] }, { headers });
-  const prefix = env.PREFIX ?? 'Медиа/';
+  const prefix = env.PREFIX ?? 'media/';
   const keys = [];
   let cursor;
   do {
@@ -34,11 +35,11 @@ async function list(url, env) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
   const images = new Set(keys.filter(k => IMAGE.test(k)));
-  const link = k => `${url.origin}/v/${encodeURIComponent(k)}`;
+  const name = k => k.slice(prefix.length);
   const videos = keys.filter(k => VIDEO.test(k)).map(k => {
     const base = k.replace(VIDEO, '');
     const poster = ['.jpg', '.jpeg', '.png', '.webp'].map(e => base + e).find(p => images.has(p));
-    return { key: k, url: link(k), poster: poster ? link(poster) : undefined };
+    return { src: name(k), poster: poster ? name(poster) : undefined };
   });
   return Response.json({ videos }, { headers });
 }
