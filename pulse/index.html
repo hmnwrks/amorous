@@ -124,6 +124,7 @@ h2{font-size:16px;font-weight:700;margin:20px 20px 10px}
       <label class="row" for="metro">Metronome<input id="metro" type="checkbox"></label>
       <label class="row" for="cmds">Commands on screen<input id="cmds" type="checkbox"></label>
       <label class="row" for="voice" id="vrow">Commands by voice<input id="voice" type="checkbox"></label>
+      <div class="row">Sudden breaks<span class="seg" id="brk"></span></div>
       <div class="row">Beat sound<span class="seg" id="snd"></span></div>
       <div class="row">Cut every<span class="seg" id="cut"></span></div>
     </div>
@@ -253,14 +254,17 @@ const PROGS=[
 {id:'climb',name:'Climb',d:'Builds step by step, then rests',seq:[[56,12],[68,12],[80,12],[92,12],[104,12],[118,12],[132,14],[0,10]]},
 {id:'surprise',name:'Surprise',d:'You never know what is next'},
 {id:'steady',name:'Steady',d:'One pace, you set the speed',seq:[[80,40]]}];
-const SAY={up:['Faster','Pick it up','A little more'],down:['Slower','Ease off','Take it down'],hold:['Stay here','Keep this pace'],start:['Follow the beat'],rest:['Rest']};
+const SAY={up:['Faster','Pick it up','A little more'],down:['Slower','Ease off','Take it down'],hold:['Stay here','Keep this pace'],start:['Follow the beat'],rest:['Rest'],stop:['Stop']};
+const say=(kind,last)=>pick(SAY[kind].length>1?SAY[kind].filter(t=>t!=last):SAY[kind]);
+// seconds between rhythm breaks
+const BREAKS={Off:null,Some:[25,45],Often:[10,22]};
 
 const $=i=>document.getElementById(i),app=$('app'),rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ICON={play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>',
 on:'<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>',off:'<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg>'};
 
-const S={mix:'ball',prog:'waves',metro:true,cmds:true,voice:false,snd:'Click',cut:8,rate:1};
+const S={mix:'ball',prog:'waves',metro:true,cmds:true,voice:false,snd:'Click',cut:8,rate:1,breaks:'Some'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flow-settings')||'{}'))}catch{}
 if(!MIXES.some(m=>m.id==S.mix))S.mix='ball';
 const save=()=>{try{localStorage.setItem('flow-settings',JSON.stringify(S))}catch{}};
@@ -271,18 +275,34 @@ function addPhase(){
   const p=PROGS.find(x=>x.id==S.prog),last=phases.at(-1);let bpm,len;
   if(p.seq)[bpm,len]=p.seq[step++%p.seq.length];
   else{const was=last?last.bpm:0;len=8+rnd(12);
-    if(phases.length>2&&was&&Math.random()<.18){bpm=0;len=6+rnd(6)}
-    else do bpm=50+rnd(90);while(Math.abs(bpm-was)<16)}
+    do bpm=50+rnd(90);while(Math.abs(bpm-was)<16)}
   const prev=last?last.bpm||phases.at(-2)?.bpm||0:0;
   const kind=!bpm?'rest':!last?'start':last.bpm==0?'start':bpm>prev?'up':bpm<prev?'down':'hold';
-  let text;do text=pick(SAY[kind]);while(SAY[kind].length>1&&last&&text==last.text);
-  const s=last?last.e:T;phases.push({s,e:s+len,bpm,kind,text});
+  const s=last?last.e:T;phases.push({s,e:s+len,bpm,kind,text:say(kind,last?.text),n:step});
 }
 const fill=()=>{while(!phases.length||phases.at(-1).e<T+70)addPhase();while(phases.length>4&&phases[2].e<T-15)phases.shift()};
-function replan(){phases=[];step=0;cur=null;fill()}
+/* rhythm breaks are not in the plan: they cut into it live, so neither the curve nor the countdown gives them away */
+let breakAt=0;
+const between=([a,b])=>a+Math.random()*(b-a);
+const nextBreak=from=>{breakAt=BREAKS[S.breaks]?from+between(BREAKS[S.breaks]):Infinity};
+function maybeBreak(){
+  if(T<breakAt)return;
+  const i=idxAt(T),p=phases[i];if(!p.bpm||T<p.s+4){breakAt=T+4;return} // let the last command land first
+  const from=bpmAt(T);p.e=T;phases.length=i+1;step=p.n;
+  const add=(bpm,len,kind,x)=>{const q=phases.at(-1);phases.push({s:q.e,e:q.e+len,bpm,kind,text:say(x?.sudden?'stop':kind,q.text),n:step,...x})};
+  if(Math.random()<.7){ // full stop, then build up again from a slow pulse
+    const top=Math.max(80,Math.round(from));
+    add(0,4+rnd(6),'rest',{sudden:true});add(50,7,'start');
+    for(const k of[.35,.7,1])add(Math.round(50+(top-50)*k),6,'up');
+  }else{ // sudden change of pace
+    const up=from<100;add(Math.round(from*(up?1.5:.6)),6+rnd(4),up?'up':'down',{from,snap:true});
+  }
+  nextBreak(phases.at(-1).e);fill();
+}
+function replan(){phases=[];step=0;cur=null;fill();nextBreak(T)}
 const idxAt=t=>Math.max(0,phases.findIndex(p=>t<p.e));
 function bpmAt(t){const i=idxAt(t),p=phases[i],q=phases[i-1];if(!p.bpm||!q||!q.bpm)return p.bpm;
-  let k=Math.min(1,Math.max(0,(t-p.s)/4));k=k*k*(3-2*k);return q.bpm+(p.bpm-q.bpm)*k}
+  const a=p.from??q.bpm;let k=Math.min(1,Math.max(0,(t-p.s)/(p.snap?.5:4)));k=k*k*(3-2*k);return a+(p.bpm-a)*k}
 
 /* clips: same theme every time, new character and framing at each cut */
 const weight=Object.fromEntries(PETS.map(p=>[p.id,1]));
@@ -345,6 +365,8 @@ function tick(at,strong){
   else if(S.snd=='Soft'){hit(at,strong?880:660,.22,strong?1:.7,'sine');hit(at,strong?1760:1320,.08,.25,'sine')}
   else for(const [d,v] of[[0,.8],[.15,.5]]){hit(at+d,120,.16,v,'sine',45);hit(at+d,480,.09,v*.7,'triangle',180)}
 }
+// two notes: down when the beat stops, up when it returns, so the change is clear without looking
+function cue(up){if(!ac||muted||ac.state!='running')return;const t=ac.currentTime+.02;hit(t,up?523:784,.16,.8,'triangle');hit(t+.14,up?784:392,.32,.8,'triangle')}
 function speak(t){if(!S.voice||muted||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.speak(u)}
 
 /* drawing */
@@ -371,7 +393,7 @@ function drawLane(bpm,bps,resting){
   l.globalAlpha=e;l.fillStyle='#ff1f7a';l.beginPath();l.arc(x,y,34+(calm?0:e*7),0,7);l.fill();l.globalAlpha=1;
   l.strokeStyle='#ff1f7a';l.lineWidth=3;l.beginPath();l.arc(x,y,34+(calm?0:e*7),0,7);l.stroke();
   l.fillStyle='#fff';l.textAlign='center';l.textBaseline='middle';l.font='800 24px "Plus Jakarta Sans",sans-serif';
-  l.fillText(resting?Math.max(1,Math.ceil(cur.e-T)):Math.round(bpm),x,y-(resting?0:5));
+  l.fillText(resting?(cur.sudden&&cur.e-T>3?'–':Math.max(1,Math.ceil(cur.e-T))):Math.round(bpm),x,y-(resting?0:5));
   if(!resting){l.font='700 13px "Plus Jakarta Sans",sans-serif';l.fillText('BPM',x,y+14)}
 }
 function drawCurve(){
@@ -392,9 +414,9 @@ function frame(now){
   const dt=Math.min(.1,(now-prevNow)/1000||0);prevNow=now;
   if(paused){if(!vid)drawClip();return}
   const run=started&&S.metro;
-  if(started)T+=dt;fill();
+  if(started)T+=dt;fill();if(run)maybeBreak();
   const p=phases[idxAt(T)],raw=run?bpmAt(T):BASE,resting=raw==0,bpm=Math.min(180,Math.max(30,raw*S.rate)),bps=bpm/60;
-  if(run&&p!=cur){cur=p;$('cmd').textContent=p.text;$('cmd').classList.add('big');big=now+2600;if(S.cmds)speak(p.text)}
+  if(run&&p!=cur){cur=p;$('cmd').textContent=p.text;$('cmd').classList.add('big');big=p.bpm?now+2600:Infinity;if(S.cmds)speak(p.text);if(p.kind=='rest')cue(false);else if(p.kind=='start'&&T>1)cue(true)}
   if(big&&now>big){$('cmd').classList.remove('big');big=0}
   if(wasRest&&!resting){beat=Math.floor(beat)+.5;nextClip()}
   wasRest=resting;app.classList.toggle('rest',resting);
@@ -410,7 +432,7 @@ function frame(now){
   if(!run)return;
   drawLane(bpm,bps,resting);drawCurve();
   const left=Math.ceil(p.e-T),nx=phases[idxAt(T)+1];
-  setText($('sub'),resting?'Breathe until the beat comes back':left<=3&&S.prog!='surprise'&&nx&&nx.kind!='hold'?`${nx.text} in ${left}`:'');
+  setText($('sub'),resting?(left<=3?`Back in ${Math.max(1,left)}`:cur.sudden?'Wait for the beat':'Breathe until the beat comes back'):left<=3&&S.prog!='surprise'&&nx&&nx.kind!='hold'?`${nx.text} in ${left}`:'');
   const s=Math.floor(T);setText($('clock'),`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
 }
 
@@ -438,6 +460,7 @@ function chrome(){
     const pts=q.map(([b,n])=>{const a=x;x+=n/tot*120;return`${a.toFixed(0)},${(28-b/140*26).toFixed(0)} ${x.toFixed(0)},${(28-b/140*26).toFixed(0)}`}).join(' ');
     return`<button type="button" data-p="${p.id}" class="${p.id==S.prog?'on':''}" aria-pressed="${p.id==S.prog}"><svg viewBox="-2 0 124 30" preserveAspectRatio="none"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>${p.name}<small>${p.d}</small></button>`}).join('');
   $('snd').innerHTML=['Click','Soft','Pulse'].map(x=>`<button type="button" class="${x==S.snd?'on':''}" aria-pressed="${x==S.snd}">${x}</button>`).join('');
+  $('brk').innerHTML=Object.keys(BREAKS).map(x=>`<button type="button" class="${x==S.breaks?'on':''}" aria-pressed="${x==S.breaks}">${x}</button>`).join('');
   $('cut').innerHTML=[4,8,16,32].map(x=>`<button type="button" class="${x==S.cut?'on':''}" aria-pressed="${x==S.cut}" aria-label="${x} beats">${x}</button>`).join('')+'<span style="align-self:center;padding-left:6px;font-size:14px">beats</span>';
   for(const x of['metro','cmds','voice'])$(x).checked=S[x];
   for(const x of['sub','lane','curve'])$(x).style.visibility=S.metro?'':'hidden';
@@ -446,6 +469,7 @@ function chrome(){
 for(const id of['mixes','cards'])$(id).onclick=e=>{const b=e.target.closest('button');if(b)setMix(b.dataset.m)};
 $('progs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.prog=b.dataset.p;save();replan();chrome()};
 $('snd').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.snd=b.textContent;save();chrome();audio();if(ac)ac.resume().then(()=>tick(ac.currentTime+.05,true),()=>{})};
+$('brk').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.breaks=b.textContent;save();chrome();nextBreak(T)};
 $('cut').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cut=+b.textContent;save();chrome()};
 for(const x of['metro','cmds','voice'])$(x).onchange=e=>{S[x]=e.target.checked;save();if(x=='metro')app.classList.remove('rest');chrome()};
 if(!window.speechSynthesis)$('vrow').hidden=true;
