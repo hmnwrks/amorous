@@ -3,6 +3,12 @@
   "name": "amourous",
   "main": "worker/index.js",
   "compatibility_date": "2025-09-01",
+  // A deploy detaches every custom domain of this Worker that is missing here, so list them all.
+  "routes": [
+    { "pattern": "amorous.tv", "custom_domain": true },
+    { "pattern": "pulse.amorous.tv", "custom_domain": true }
+  ],
+  "workers_dev": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

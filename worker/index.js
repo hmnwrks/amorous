@@ -1,6 +1,7 @@
 // amorous.tv Worker: serves the PWA (static assets) and streams videos from R2.
 //   /            → the app (index.html and friends from the repo)
 //   /design/...  → the design system gallery (design-system/ folder)
+//   /pulse/      → the endless flow with a metronome (pulse/ folder), also the home page of pulse.amorous.tv
 //   /list        → {"videos":[{src,poster}]} — every video in the R2 folder PREFIX ("media/"); src/poster are
 //                   file names inside that folder, the app turns them into public r2.dev URLs (MEDIA.base)
 //   /v/<key>     → a file from R2, with Range support for seeking
@@ -12,6 +13,10 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.hostname.startsWith('pulse.') && (url.pathname === '/' || url.pathname === '/index.html')) {
+      const u = new URL(url); u.pathname = '/pulse/';
+      return env.ASSETS.fetch(new Request(u, req));
+    }
     if (url.pathname === '/list') return list(url, env);
     if (url.pathname.startsWith('/v/')) return file(decodeURIComponent(url.pathname.slice(3)), req, env);
     if (url.pathname === '/design') return Response.redirect(url.origin + '/design/', 301);
