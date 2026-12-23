@@ -13,6 +13,7 @@ Open `index.html` through any static server (`python3 -m http.server`) and use a
 - `index.html`, `css/app.css`, `js/app.js` — screens and logic. `js/data.js` — demo characters, tags, onboarding options, limits (`FREE_SWIPES`, `FREE_MESSAGES`, `AD_SECONDS`). `js/scene.js` — animated cat/dog placeholder "videos".
 - `js/config.js` + `content/README.md` — real videos: upload to R2 `amourous/media/`, the Worker lists them at `/list` (fallback `content/manifest.json`).
 - `wrangler.jsonc`, `worker/index.js`, `.assetsignore` — Cloudflare Workers deploy: serves the app at `/`, the design system at `/design/`, and optionally `/list` + `/v/` from an R2 binding.
+- `pulse/` — prototype of an endless vertical flow with a metronome, one plain HTML file. Served at pulse.amorous.tv and `/pulse/`.
 - `manifest.webmanifest`, `sw.js`, `icons/` — installable PWA (Add to Home Screen).
 - `.github/workflows/pages.yml` — deploys `main` to GitHub Pages: the app at `/`, the design system gallery at `/design/`. `CNAME` = amorous.tv.
 
